@@ -408,6 +408,7 @@
 
 
 
+
 // import React, { useEffect, useState } from "react";
 // import axios from "axios";
 // import Select from "react-select";
@@ -611,6 +612,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Select from "react-select";
+import QuickEcommerce from "./QuickEcommerce";
+import API_BASE_URL from '../utils/apiConfig';
 
 const Inventory = () => {
   const [data, setData] = useState([]);
@@ -626,19 +629,15 @@ const Inventory = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/inventory");
+        console.log('Fetching inventory from:', `${API_BASE_URL}/api/inventory`);
+        const res = await axios.get(`${API_BASE_URL}/api/inventory`);
+        console.log('Inventory API Response:', res.data);
         const raw = res.data;
         setData(raw);
         setFilteredData(raw);
-
-        const uniqueSKUs = [...new Set(raw.map((item) => item.SKU))].filter(Boolean);
-        const uniqueMaterials = [...new Set(raw.map((item) => item["Material"]))].filter((m) => m && m !== "0");
-
-        setSkuOptions(uniqueSKUs.map((s) => ({ label: s, value: s })));
-        setMaterialOptions(uniqueMaterials.map((m) => ({ label: m, value: m })));
-      } catch (err) {
-        console.error("Fetch error", err);
-      } finally {
+        setLoading(false);
+      } catch (error) {
+        console.error('Inventory API Error:', error);
         setLoading(false);
       }
     };
@@ -697,7 +696,7 @@ const Inventory = () => {
   };
 
   const today = new Date().toLocaleDateString();
-  const tabs = ["Overview", "Shipments", "Warehouse", "Amazon", "ZOHO"];
+  const tabs = ["Overview", "Shipments", "Warehouse", "Amazon", "ZOHO", "Quick Commerce"];
 
   const channelKeys = Object.keys(data[0] || {}).filter(
     key => !["SKU", "Box / Case", "Material", "Channel"].includes(key)
@@ -733,14 +732,14 @@ const Inventory = () => {
             </button>
           ))}
         </div>
-        <button
+      { activeTab == "Overview" && ( <button
           onClick={() => setViewMode(viewMode === "unit" ? "cases" : "unit")}
           className="border px-4 py-2 rounded-md text-sm font-semibold w-full md:w-auto"
         >
           Switch to {viewMode === "unit" ? "Cases" : "Unit"} View
-        </button>
+        </button>)}
       </div>
-
+      
       {activeTab === "Overview" && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -854,8 +853,13 @@ const Inventory = () => {
           </div>
         </>
       )}
+      
 
-      {activeTab !== "Overview" && (
+      {activeTab === "Quick Commerce" && (
+        <QuickEcommerce />
+      )}
+
+      {activeTab !== "Overview" && activeTab !== "Quick Commerce" && (
         <div className="bg-white p-10 rounded-lg shadow text-center text-gray-500">
           {activeTab} content coming soon...
         </div>
